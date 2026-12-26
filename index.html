@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baltic Web Studio — Café Assistant Demo</title>
+<style>
+:root{--ink:#17232d;--muted:#66727b;--line:#e4e8e9;--paper:#f5f4f0;--blue:#245b78;--blue2:#183e54;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{padding:22px max(22px,calc((100% - 1040px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#fff}
+.brand{font-weight:700;letter-spacing:.04em}.tag{color:var(--muted);font-size:12px}
+main{max-width:1040px;margin:42px auto;padding:0 20px;display:grid;grid-template-columns:1fr 390px;gap:46px;align-items:center}
+h1{font:normal clamp(34px,5vw,54px)/1.08 Georgia,serif;margin:12px 0 18px;max-width:560px}
+p{color:var(--muted);max-width:540px}.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--blue);font-weight:bold}
+.note{border-top:1px solid var(--line);margin-top:30px;padding-top:18px;font-size:13px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 14px 40px #17232d12}
+.panelhead{background:var(--blue2);color:white;padding:18px 20px}.panelhead strong{display:block}.panelhead small{opacity:.75}
+.chat{height:390px;padding:18px;overflow:auto;background:#fbfcfc}
+.msg{max-width:88%;padding:11px 13px;border-radius:10px;margin:0 0 12px;font-size:14px;white-space:pre-wrap}
+.bot{background:#eef2f3;border:1px solid #e5eaec}.user{background:var(--blue);color:white;margin-left:auto}
+.quick{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 13px}
+.quick button{border:1px solid #cbd6da;background:white;border-radius:20px;padding:7px 10px;color:var(--blue2);cursor:pointer;font-size:12px}
+.entry{display:flex;border-top:1px solid var(--line);padding:12px;gap:8px}.entry input{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:12px;font-size:14px}.entry button{border:0;background:var(--blue);color:white;border-radius:7px;padding:0 16px;cursor:pointer}
+footer{text-align:center;color:#879198;font-size:11px;padding:24px}
+@media(max-width:780px){main{grid-template-columns:1fr;margin:26px auto;gap:24px}.chat{height:350px}header{padding:18px 20px}}
+</style>
+</head>
+<body>
+<header><div class="brand">NORTH / CAFÉ</div><div class="tag">ДЕМОНСТРАЦИЯ ИИ-АССИСТЕНТА</div></header>
+<main>
+<section>
+<div class="eyebrow">Baltic Web Studio · Business automation</div>
+<h1>Помощник кафе, который отвечает гостям.</h1>
+<p>Демонстрационный чат-консультант: рассказывает о меню и графике, отвечает на частые вопросы и собирает запросы на бронирование.</p>
+<p>В реальном проекте ответы подключаются к утверждённой информации заведения, а заявки отправляются менеджеру по email или в систему бронирования.</p>
+<div class="note"><b>Важно:</b> это интерактивный прототип. Он показывает сценарии общения, но пока не подключён к настоящей ИИ-модели, почте или календарю.</div>
+</section>
+<section class="panel" aria-label="Демонстрационный чат">
+<div class="panelhead"><strong>North Café · онлайн-помощник</strong><small>Обычно отвечает сразу</small></div>
+<div class="chat" id="chat" aria-live="polite">
+<div class="msg bot">Здравствуйте! Я виртуальный помощник North Café. Чем могу помочь?</div>
+</div>
+<div class="quick">
+<button onclick="quick('Какое у вас меню?')">Меню</button>
+<button onclick="quick('Когда вы открыты?')">Часы работы</button>
+<button onclick="quick('Хочу забронировать столик')">Бронирование</button>
+<button onclick="quick('Как вас найти?')">Адрес</button>
+</div>
+<form class="entry" id="form"><input id="input" placeholder="Напишите сообщение…" autocomplete="off"><button>Отправить</button></form>
+</section>
+</main>
+<footer>DEMO ONLY · NORTH CAFÉ — вымышленный проект для портфолио Baltic Web Studio</footer>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('input');
+let booking=false, stage=0, details={};
+function add(text,who='bot'){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function answer(t){
+ const s=t.toLowerCase();
+ if(booking){
+  if(stage===0){details.date=t;stage=1;return 'На какое время вас записать? (Напишите желаемое время.)'}
+  if(stage===1){details.time=t;stage=2;return 'Как к вам обращаться? Укажите имя.'}
+  if(stage===2){details.name=t;stage=3;return 'Оставьте email или телефон, чтобы сотрудник мог связаться с вами.'}
+  details.contact=t;booking=false;stage=0;
+  const summary=`Запрос на бронирование (демо):\nДата: ${details.date}\nВремя: ${details.time}\nИмя: ${details.name}\nКонтакт: ${details.contact}`;
+  return 'Спасибо! Я подготовил запрос для сотрудника:\n\n'+summary+'\n\nВ этой демонстрации он никуда не отправляется. В рабочей версии подключим email или систему бронирования.';
+ }
+ if(s.includes('брон')||s.includes('столик')||s.includes('заброни')){booking=true;stage=0;details={};return 'Конечно. На какую дату вы хотите столик? Я соберу запрос, а сотрудник подтвердит наличие мест.'}
+ if(s.includes('меню')||s.includes('еда')||s.includes('кухн'))return 'В демо-меню: завтраки, супы, салаты, горячие блюда, десерты и кофе. В рабочей версии я буду отвечать по настоящему меню кафе, включая состав и аллергены — только по проверенным данным заведения.'
+ if(s.includes('откры')||s.includes('час')||s.includes('работа'))return 'Тестовый график: ежедневно 09:00–21:00. Это пример, а не реальные часы работы. Перед запуском укажем подтверждённое расписание.'
+ if(s.includes('адрес')||s.includes('найти')||s.includes('где'))return 'Адрес в демонстрации не задан. В рабочей версии добавим адрес, карту, парковку и информацию о доступности.'
+ if(s.includes('человек')||s.includes('оператор')||s.includes('сотрудник'))return 'Могу передать вопрос сотруднику. В рабочей версии для этого подключим уведомление на email и кнопку связи.'
+ return 'Я могу подсказать по меню, графику работы, адресу или помочь отправить запрос на бронирование. Если вопрос нестандартный, передам его сотруднику в рабочей версии.'
+}
+function send(t){t=t.trim();if(!t)return;add(t,'user');input.value='';setTimeout(()=>add(answer(t)),180)}
+function quick(t){send(t)}
+document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();send(input.value)});
+</script>
+</body></html>
